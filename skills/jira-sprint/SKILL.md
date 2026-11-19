@@ -1,6 +1,6 @@
 ---
 name: jira-sprint
-description: Monta a próxima sprint do DOPS (2 semanas) — lista o backlog sem sprint e as sobras de sprints fechadas, sinaliza o óbvio (prazo vencido, prioridade alta, já em andamento) e, só após aprovação explícita, coloca as issues escolhidas na sprint. Use quando o usuário disser "monta a sprint", "o que entra na próxima sprint", "backlog do DOPS", "planejamento da sprint". Manual, nunca agendado. Não use para criar espelhos de órfãos (isso é jira-radar) nem para relatório de estagnados/espelhos (isso é jira-saude).
+description: Monta a próxima sprint do DOPS (2 semanas) — lista o backlog sem sprint e as sobras de sprints fechadas, sinaliza o óbvio (prazo vencido, prioridade alta, já em andamento), detecta agregador/filhos e dependências entre espelhos e, só após aprovação explícita, coloca as issues escolhidas na sprint e cria os Linked Work Items (Item dividida, Blocks, Relates, Duplicate) entre elas. Use quando o usuário disser "monta a sprint", "o que entra na próxima sprint", "backlog do DOPS", "planejamento da sprint". Manual, nunca agendado. Não use para criar espelhos de órfãos (isso é jira-radar) nem para relatório de estagnados/espelhos (isso é jira-saude).
 ---
 
 # Jira Sprint (montagem da sprint do DOPS)
@@ -48,12 +48,46 @@ Se `openSprints()` voltar vazio (sprint anterior já fechada e a nova ainda
 não iniciada), usar `project = DOPS AND sprint in futureSprints()` e ler o
 `state: "future"` do mesmo campo.
 
+## Hierarquia e dependências dos espelhos
+
+O `jira-radar` cria um espelho plano `[CHAVE] título` para cada issue de
+fora — uma história e suas tasks, ou tasks dependentes entre si, chegam
+como cards soltos. O DOPS não aceita Tarefa dentro de Tarefa, então a
+relação da origem vira Linked Work Item entre os espelhos.
+
+1. Entre os candidatos, separe os espelhos: título começando com
+   `[CHAVE]` de projeto diferente de DOPS.
+2. Busque as originais numa JQL só, `key in (<chaves>)`, com
+   `view: "full"` e campos `issuetype`, `parent`, `subtasks`, `issuelinks`.
+   Para cada chave relacionada encontrada, procure o espelho dela com
+   `project = DOPS AND summary ~ "\"[<CHAVE>]\""` (mesmo filtro do radar);
+   inclua também espelhos que já estão em sprint aberta, não só
+   candidatos.
+3. Traduza cada relação da origem para um link entre os espelhos:
+
+| Origem | Link no DOPS (`inwardIssue` → `outwardIssue`) |
+|---|---|
+| Pai/filho (`parent`, `subtasks`) | `Item dividida`: agregador → filho ("dividido em") |
+| `Blocks` | `Blocks`: quem bloqueia → bloqueado (mesma direção) |
+| `Duplicate` | `Duplicate`, mesma direção |
+| `Relates` e demais tipos | `Relates` |
+| `Cloners` | ignorar |
+
+4. Relacionada sem espelho (não atribuída ao usuário): só para `Blocks`,
+   linkar o espelho direto na issue de fora (link entre projetos
+   funciona); demais tipos não geram link, só aparecem como nota.
+5. Pule o par que já tem qualquer link entre si (em `issuelinks` do
+   espelho, qualquer tipo/direção) — rodar de novo não duplica.
+
 ## Propor
 
 Tabela: candidato (chave + título), Épico atual, esforço
 (`customfield_10092` se já setado, senão "sem estimativa"), prazo, e um
 sinal óbvio quando aplicável (prazo vencido, prioridade alta, já em
-andamento). Pergunte ao usuário, em texto corrido, o que entra — **sem
+andamento, **bloqueado por item fora da sprint/não concluído**,
+**agregador com filhos espelhados — SP possivelmente contado em
+dobro**). Logo abaixo, uma segunda tabela com os links propostos
+(espelho, tipo, espelho/issue alvo, motivo na origem). Pergunte ao usuário, em texto corrido, o que entra — **sem
 cálculo de capacidade/orçamento de story points**: a skill só organiza os
 candidatos e sinaliza o óbvio, a decisão de quanto entra é inteiramente do
 usuário.
@@ -63,7 +97,13 @@ usuário.
 Só após "pode seguir"/equivalente: editar cada issue aprovada, setando
 `customfield_10010` para o **id inteiro** da sprint escolhida (ver
 "Campo Sprint" abaixo) e `customfield_10092` se story points também foi
-decidido agora. Não mexe em status/transição — isso é do usuário.
+decidido agora. O mesmo "pode seguir" cobre os links da tabela de links
+(o usuário pode cortar linhas): criar cada um via `discover` →
+`executeWrite` `createJiraIssueLink` (`linkType` pelo nome, ex.
+`Item dividida`; o link lê `inwardIssue` → `outwardIssue` pela descrição
+outward, então em `Blocks` a `inwardIssue` é quem bloqueia). Link que
+falhar entra no relatório final, sem retentar. Não mexe em
+status/transição — isso é do usuário.
 
 ## Campo Sprint (`customfield_10010`)
 
