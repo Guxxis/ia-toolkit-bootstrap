@@ -18,6 +18,21 @@
           {
             "type": "command",
             "command": "echo \"$(date '+%Y-%m-%d %H:%M:%S') | session_end | pwd=$(pwd)\" >> ~/workspace/repos/ia-toolkit-bootstrap/.logs/sessions.log"
+          },
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/session-notify.sh\" stop"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/session-notify.sh\" wait"
           }
         ]
       }

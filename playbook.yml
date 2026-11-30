@@ -147,6 +147,12 @@
         dest: "{{ claude_dir }}/statusline-command.sh"
         mode: "0755"
 
+    - name: Aplicar session-notify.sh
+      copy:
+        src: "settings/session-notify.sh"
+        dest: "{{ claude_dir }}/session-notify.sh"
+        mode: "0755"
+
     - name: Registrar MCP obsidian (scope global, pacote atual)
       command: >
         claude mcp add obsidian --scope user

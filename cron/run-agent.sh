@@ -2,6 +2,7 @@
 # Uso: run-agent.sh <agente> <prompt> — roda o agente headless só com as tools do frontmatter dele.
 set -uo pipefail
 export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+export CLAUDE_SESSION_NOTIFY=0
 
 agent=$1
 prompt=$2
