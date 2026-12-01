@@ -6,8 +6,8 @@ Atualização do snapshot de 2026-07-03 (commit `44bb877`), feita antes de uma f
 
 Este repo é só a **Fase 2** (IA). A ordem real é:
 
-1. **`wsl-ansible-bootstrap`** (`Guxxis/wsl-ansible-bootstrap`, repo próprio, com remote no GitHub) — cria o WSL do zero: `bootstrap.sh` instala Ansible e roda `playbook.yaml` com as roles `system` (systemd, Zsh, Node 24 via NodeSource, clientes de banco, mount automático do Google Drive `G:` em `/mnt/g` via fstab), `ssh-relay` (ponte socat+npiperelay para o SSH Agent do Windows), `docker`, `db` e **`ia-config`**.
-2. A role **`ia-config`** é o elo: instala o Claude CLI globalmente (`npm install -g @anthropic-ai/claude-code`) e depois clona/atualiza `git@github.com:Guxxis/ia-toolkit-bootstrap.git` em `~/workspace/repos/ia-toolkit-bootstrap` e roda o `playbook.yml` dele (`ansible-playbook`, desde set/26 — antes era `setup.sh` em bash).
+1. **`wsl-ansible-bootstrap`** (`Guxxis/wsl-ansible-bootstrap`, repo próprio, com remote no GitHub) — cria o WSL do zero: `bootstrap.sh` instala Ansible e roda `playbook.yaml` com as roles `system` (systemd, Zsh, Node 24 via NodeSource, clientes de banco, mount automático do Google Drive `G:` em `/mnt/g` via fstab), `ssh-relay` (ponte socat+npiperelay para o SSH Agent do Windows), `docker`, `db` e as roles de IA **`ai-setup`**, **`ai-work`** e **`ai-personal`** (escolhidas por `--tags`/`--skip-tags`).
+2. A role **`ai-setup`** instala o Claude CLI (build nativo) e as configs globais (rtk, `CLAUDE.md`/`RTK.md`, statusline, regra Context7, ponytail, MCPs context7/playwright); a role **`ai-work`** clona/atualiza `git@github.com:Guxxis/ia-toolkit-bootstrap.git` em `~/workspace/repos/ia-toolkit-bootstrap` e roda o `playbook.yml` dele (`ansible-playbook`, desde set/26 — antes era `setup.sh` em bash).
 3. **`ia-toolkit-bootstrap`** (este repo) — o que está documentado no restante deste arquivo.
 
 `wsl-ansible-bootstrap` é IaC de verdade (Ansible), então não tem um "CURRENT-SETUP.md" próprio — o código já é a documentação. Único ponto de atenção: `playbook.yaml` tem `git_email: "gustavo.silva97@hotmail.com"` hardcoded nas vars — confirme se é o e-mail que você quer usar antes de rodar num WSL novo.
@@ -16,17 +16,17 @@ Este repo é só a **Fase 2** (IA). A ordem real é:
 
 | O quê | Caminho real (root) | Versionado aqui? |
 |---|---|---|
-| CLAUDE.md global | `~/.claude/CLAUDE.md` (`@RTK.md`) | ✅ `claude-md/CLAUDE.md` |
-| Instruções do RTK | `~/.claude/RTK.md` | ✅ `claude-md/RTK.md` |
+| CLAUDE.md global | `~/.claude/CLAUDE.md` (`@RTK.md`) | ✅ `wsl-ansible-bootstrap/roles/ai-setup/files/` |
+| Instruções do RTK | `~/.claude/RTK.md` | ✅ `wsl-ansible-bootstrap/roles/ai-setup/files/` |
 | CLAUDE.md do workspace principal | `/root/CLAUDE.md` (Obsidian + Jira) | ✅ `claude-md/workspace-CLAUDE.md` |
-| Regra global Context7 | `~/.claude/rules/context7.md` | ✅ `rules/context7.md` (novo desde jul/26) |
-| Settings globais | `~/.claude/settings.json` | ✅ `settings/claude-settings.json` |
-| Statusline | badge do plugin ponytail (`settings.json.statusLine`, desde set/26 — antes era `~/.claude/statusline-command.sh` próprio) | ✅ referenciado em `settings/claude-settings.json` |
+| Regra global Context7 | `~/.claude/rules/context7.md` | ✅ `wsl-ansible-bootstrap/roles/ai-setup/files/` |
+| Settings globais | `~/.claude/settings.json` (mesclado por duas fontes) | ✅ chaves globais em `wsl-ansible-bootstrap/roles/ai-setup/files/claude-settings.json`; do trabalho em `settings/claude-settings.json` |
+| Statusline | badge do plugin ponytail (`settings.json.statusLine`, desde set/26 — antes era `~/.claude/statusline-command.sh` próprio) | ✅ `wsl-ansible-bootstrap/roles/ai-setup/files/` |
 | Skills autorais | `~/.claude/commands/{diagnostic-creator,infra-planner,jira-ticket-creator}/SKILL.md` | ✅ `skills/` |
 | Config global do Claude Code (`.claude.json`) | symlink para `/mnt/c/Users/gustavo.goncalves/projetos/workspace/config/claude/.claude.json` (fora do WSL, no NTFS) | ⚠️ não versionado — ver seção 4 |
 | Permissões acumuladas | `~/.claude/settings.local.json` | ❌ de propósito — ver seção 5 |
 | Memória automática | `~/.claude/projects/-root/memory/` (86 arquivos hoje) | ❌ não versionado — ver seção 6 |
-| RTK (binário + filtros) | `~/.local/bin/rtk` (v0.43.0, sem mudança desde jul) | ✅ instalado via `playbook.yml` |
+| RTK (binário + filtros) | `~/.local/bin/rtk` (v0.43.0, sem mudança desde jul) | ✅ instalado pela role `ai-setup` (wsl-ansible-bootstrap) |
 | MCP Obsidian | **global** (`--scope user`) no `.claude.json`, pacote **`@blacksmithers/obsidian-forge-mcp`** apontando pro path do vault | ✅ template em `mcp/config.template.json`; `playbook.yml` corrigido (set/26) — antes ficava preso ao projeto onde o playbook rodava, e ainda usava `obsidian-mcp-server` + API key REST |
 | MCP Jira | **global** (`--scope user`) no `.claude.json` (token em texto puro!) | ⚠️ template em `mcp/config.template.json`, token NUNCA commitado; `playbook.yml` corrigido (set/26) — antes só executava o binário direto e não registrava nada |
 | MCP Context7 | **global** no `.claude.json` (`.mcpServers`, não dentro de `projects`), HTTP + `CONTEXT7_API_KEY` em texto puro | ⚠️ novo desde jul; template em `mcp/config.template.json`, key NUNCA commitada |
@@ -73,7 +73,7 @@ Cresceu de ~15 arquivos (jul/26) para **86 arquivos** (ago/26) — projetos, fee
 ## 7. Checklist pós-reset (ordem sugerida)
 
 1. `wsl-ansible-bootstrap` → `bash bootstrap.sh` (roda todas as roles: `system`, `ssh-relay`, `docker`, `db`).
-2. A role `ia-config` (dentro do mesmo playbook) já instala o Claude CLI e clona + roda o `playbook.yml` deste repo automaticamente — não precisa repetir manualmente, mas se for só a parte de IA: `git clone` + `ansible-playbook playbook.yml` (com as variáveis de ambiente dos MCPs exportadas antes, se quiser registrá-los), que hoje:
+2. As roles `ai-setup` + `ai-work` (dentro do mesmo playbook) já instalam o Claude CLI e clonam + rodam o `playbook.yml` deste repo automaticamente — não precisa repetir manualmente, mas se for só a parte de IA: `git clone` + `ansible-playbook playbook.yml` (com as variáveis de ambiente dos MCPs exportadas antes, se quiser registrá-los), que hoje:
    - instala o `rtk`
    - instala `CLAUDE.md`/`RTK.md`/`rules/*.md` em `~/.claude/`
    - symlinka as 3 skills autorais para `~/.claude/skills/`

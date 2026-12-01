@@ -8,22 +8,20 @@ Infraestrutura como código para o agente de IA. Versiona comportamentos (CLAUDE
 
 ```bash
 git clone <repo-url> ~/workspace/repos/ia-toolkit-bootstrap
-OBSIDIAN_API_KEY=xxx JIRA_URL=... JIRA_USERNAME=... JIRA_API_TOKEN=... CONTEXT7_API_KEY=xxx \
+OBSIDIAN_API_KEY=xxx JIRA_URL=... JIRA_USERNAME=... JIRA_API_TOKEN=... \
   ansible-playbook ~/workspace/repos/ia-toolkit-bootstrap/playbook.yml
 source ~/.bashrc   # ou ~/.zshrc
 ```
 
-O `playbook.yml` instala o `rtk`, aplica `CLAUDE.md`/`RTK.md`/`settings.json` em `~/.claude/`, symlinka as skills para `~/.claude/skills/` e registra os MCPs (Obsidian, Jira, Context7) lendo as credenciais de variáveis de ambiente — nenhum segredo fica hardcoded no repo. As variáveis de MCP são opcionais; omita as que não usar (a tarefa correspondente é pulada).
+O `playbook.yml` aplica as regras e o `settings.json` do trabalho em `~/.claude/` (mesclando, sem apagar o resto), symlinka as skills para `~/.claude/skills/`, copia os agents e registra os MCPs do trabalho (Obsidian, Jira) lendo as credenciais de variáveis de ambiente — nenhum segredo fica hardcoded no repo. As variáveis de MCP são opcionais; omita as que não usar (a tarefa correspondente é pulada).
 
 ## Estrutura
 
 ```
 ia-toolkit-bootstrap/
-├── playbook.yml                  # bootstrap (Ansible) — instala rtk, aplica configs, registra MCPs
+├── playbook.yml                  # bootstrap (Ansible) — aplica configs do trabalho, registra MCPs
 ├── aliases.sh                   # aliases de terminal (sourced pelo .bashrc/.zshrc)
 ├── claude-md/
-│   ├── CLAUDE.md                 # → ~/.claude/CLAUDE.md (importa RTK.md)
-│   ├── RTK.md                    # → ~/.claude/RTK.md — instruções de uso do RTK
 │   └── workspace-CLAUDE.md       # CLAUDE.md do diretório de trabalho principal (Obsidian + Jira)
 ├── prompts/                      # personas para colar manualmente no início de uma sessão
 │   ├── devops_senior.md
@@ -43,16 +41,15 @@ ia-toolkit-bootstrap/
 ├── cron/
 │   └── run-agent.sh              # roda um agente headless (crontab instalado pelo playbook, logs em ~/workspace/temp/cron/)
 ├── rules/                        # → ~/.claude/rules/*.md (regras globais adicionais)
-│   ├── context7.md
 │   ├── execution-caution.md
 │   ├── code-and-config-style.md
 │   ├── obsidian-vault.md
 │   └── collaboration-preferences.md
 ├── mcp/
-│   └── config.template.json     # template dos MCPs (obsidian, jira, context7), com placeholders
+│   └── config.template.json     # template dos MCPs (obsidian, jira, context7), com placeholders — context7 é registrado pelo wsl-ansible-bootstrap
 ├── settings/
-│   ├── claude-settings.json     # → ~/.claude/settings.json (model, hooks, statusline)
-│   └── statusline-command.sh    # → ~/.claude/statusline-command.sh (statusline em uma linha)
+│   ├── claude-settings.json     # chaves do trabalho mescladas em ~/.claude/settings.json (hooks Stop/Notification, skillOverrides)
+│   └── session-notify.sh        # → ~/.claude/session-notify.sh
 ├── docs/
 │   └── CURRENT-SETUP.md         # snapshot da config real + checklist de reconfiguração
 └── .logs/
@@ -63,18 +60,19 @@ ia-toolkit-bootstrap/
 
 | Alias       | Ação                                          |
 |-------------|------------------------------------------------|
-| `toolkit`   | navega para `~/Workspace/ia-toolkit-bootstrap` |
+| `toolkit`   | navega para `~/workspace/repos/ia-toolkit-bootstrap` |
 | `tk-devops` | exibe persona DevOps Senior                    |
 | `tk-sdd`    | exibe persona SDD Expert                       |
 | `tk-list`   | lista prompts disponíveis                      |
 | `tk-update` | `git pull` no toolkit                          |
 | `tk-log`    | monitora log de sessões em tempo real          |
 | `tk-setup`  | re-executa o script de configuração            |
-| `gmount`    | remonta `/mnt/g` (Google Drive) quando o drvfs cai com `ENODEV` |
+
+Aliases globais (`c`, `gmount`, `ll`...) e o PATH ficam no `~/.config/wsl-bootstrap/env.sh`, gerenciado pelo wsl-ansible-bootstrap.
 
 ## RTK (Rust Token Killer)
 
-Proxy de CLI que compacta a saída de comandos antes de chegar no contexto do modelo (git, grep, find, ls, etc.), acionado via hook `PreToolUse` em `settings.json`. Ver `claude-md/RTK.md` para o guia de uso e `docs/CURRENT-SETUP.md` §2 para instalação/detalhes.
+Proxy de CLI que compacta a saída de comandos antes de chegar no contexto do modelo (git, grep, find, ls, etc.), acionado via hook `PreToolUse` em `settings.json`. Instalado e configurado (binário, `RTK.md`, hook) pela role `ai-setup` do [wsl-ansible-bootstrap](https://github.com/Guxxis/wsl-ansible-bootstrap), junto com statusline, ponytail, Context7 e Playwright — configs globais que valem também fora do trabalho.
 
 ## Adicionar nova skill
 

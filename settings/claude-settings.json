@@ -1,16 +1,5 @@
 {
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "rtk hook claude"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "matcher": "",
@@ -37,25 +26,6 @@
         ]
       }
     ]
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "bash \"$HOME/.claude/statusline-command.sh\""
-  },
-  "enabledPlugins": {
-    "ponytail@ponytail": true
-  },
-  "extraKnownMarketplaces": {
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "dietrichgebert/ponytail"
-      }
-    }
-  },
-  "theme": "light-ansi",
-  "permissions": {
-    "defaultMode": "auto"
   },
   "skillOverrides": {
     "infra-planner": "off",

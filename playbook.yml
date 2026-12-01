@@ -5,31 +5,17 @@
   become: false
   vars:
     toolkit_dir: "{{ playbook_dir }}"
-    claude_dir: "{{ ansible_env.HOME }}/.claude"
+    claude_dir: "{{ ansible_facts.env.HOME }}/.claude"
     obsidian_vault_path: "{{ lookup('env', 'OBSIDIAN_VAULT_PATH') | default('/mnt/g/Meu Drive/brain', true) }}"
     jira_url: "{{ lookup('env', 'JIRA_URL') }}"
     jira_username: "{{ lookup('env', 'JIRA_USERNAME') }}"
     jira_api_token: "{{ lookup('env', 'JIRA_API_TOKEN') }}"
-    context7_api_key: "{{ lookup('env', 'CONTEXT7_API_KEY') }}"
 
   tasks:
     - name: Garantir ~/.claude
       file:
         path: "{{ claude_dir }}"
         state: directory
-
-    - name: Instalar rtk (proxy CLI de otimização de tokens)
-      shell: curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
-      args:
-        creates: "{{ ansible_env.HOME }}/.local/bin/rtk"
-
-    - name: Instalar CLAUDE.md e RTK.md globais
-      copy:
-        src: "claude-md/{{ item }}"
-        dest: "{{ claude_dir }}/{{ item }}"
-      loop:
-        - CLAUDE.md
-        - RTK.md
 
     - name: Garantir ~/.claude/rules
       file:
@@ -110,21 +96,6 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Garantir cores/prompt básicos no .zshrc
-      blockinfile:
-        path: "{{ ansible_env.HOME }}/.zshrc"
-        create: yes
-        marker: "# {mark} ANSIBLE MANAGED BLOCK - terminal cores/prompt"
-        block: |
-          export CLICOLOR=1
-          alias ls='ls --color=auto'
-          alias ll='ls -alF'
-          alias la='ls -A'
-          alias l='ls -CF'
-
-          autoload -U colors && colors
-          PROMPT='%F{green}%n@%m%f:%F{blue}%~%f$ '
-
     - name: Source do aliases.sh no .bashrc e .zshrc
       lineinfile:
         path: "{{ item }}"
@@ -132,20 +103,25 @@
         regexp: '^source .*ia-toolkit(-bootstrap)?/aliases\.sh$'
         line: "source {{ toolkit_dir }}/aliases.sh"
       loop:
-        - "{{ ansible_env.HOME }}/.bashrc"
-        - "{{ ansible_env.HOME }}/.zshrc"
+        - "{{ ansible_facts.env.HOME }}/.bashrc"
+        - "{{ ansible_facts.env.HOME }}/.zshrc"
 
-    - name: Aplicar settings.json (repo é a fonte de verdade)
+    # settings.json é compartilhado com a role ai-setup do wsl-ansible-bootstrap (rtk, statusline,
+    # ponytail): aqui só mesclamos as chaves do trabalho, sem sobrescrever o resto
+    - name: Ler settings.json atual
+      slurp:
+        src: "{{ claude_dir }}/settings.json"
+      register: claude_settings_raw
+      failed_when: false
+
+    - name: Mesclar settings do trabalho no settings.json
       copy:
-        src: "settings/claude-settings.json"
         dest: "{{ claude_dir }}/settings.json"
+        content: >-
+          {{ ((claude_settings_raw.content | b64decode | from_json) if claude_settings_raw.content is defined else {})
+             | combine(lookup('file', 'settings/claude-settings.json') | from_json, recursive=True, list_merge='append_rp')
+             | to_nice_json(indent=2) }}
         backup: yes
-
-    - name: Aplicar statusline-command.sh
-      copy:
-        src: "settings/statusline-command.sh"
-        dest: "{{ claude_dir }}/statusline-command.sh"
-        mode: "0755"
 
     - name: Aplicar session-notify.sh
       copy:
@@ -165,7 +141,7 @@
     - name: Registrar MCP jira (mcp-atlassian, scope global)
       command: >
         claude mcp add jira --scope user
-        -- {{ ansible_env.HOME }}/.local/bin/mcp-atlassian
+        -- {{ ansible_facts.env.HOME }}/.local/bin/mcp-atlassian
         --jira-url {{ jira_url }}
         --jira-username {{ jira_username }}
         --jira-token {{ jira_api_token }}
@@ -174,40 +150,6 @@
       failed_when: false
       changed_when: jira_mcp.rc == 0
       no_log: true
-
-    - name: Registrar MCP context7 (scope user)
-      command: >
-        claude mcp add --transport http --scope user context7 https://mcp.context7.com/mcp
-        -H "CONTEXT7_API_KEY: {{ context7_api_key }}"
-      when: context7_api_key != ""
-      register: context7_mcp
-      failed_when: false
-      changed_when: context7_mcp.rc == 0
-      no_log: true
-
-    - name: Chrome + dependências do sistema para o MCP playwright
-      command: npx -y playwright install --with-deps chrome
-      args:
-        creates: /opt/google/chrome/chrome
-      become: true
-
-    - name: Registrar MCP playwright (scope user)
-      command: claude mcp add playwright --scope user -- npx @playwright/mcp@latest
-      register: playwright_mcp
-      failed_when: false
-      changed_when: playwright_mcp.rc == 0
-
-    - name: Registrar marketplace do plugin ponytail
-      command: claude plugin marketplace add dietrichgebert/ponytail
-      register: pony_market
-      failed_when: false
-      changed_when: "'already' not in pony_market.stdout"
-
-    - name: Instalar plugin ponytail
-      command: claude plugin install ponytail@ponytail
-      register: pony_install
-      failed_when: false
-      changed_when: "'already' not in pony_install.stdout"
 
     - name: Garantir diretório de logs de sessão
       file:
