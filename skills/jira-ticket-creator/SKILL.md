@@ -66,7 +66,7 @@ searchJiraIssuesUsingJql(
 
 Se encontrar uma issue claramente correspondente, a proposta da próxima etapa deve sugerir **linkar** em vez de criar (ver "Aplicação alternativa" no fim).
 
-Se algum item vai ter Sprint atribuída, descubra a sprint real antes de propor qualquer nome/id — via JQL `project = DOPS AND sprint in openSprints()` (ou `futureSprints()` se não houver ativa), lendo `customfield_10010` do resultado com `view: "full"`: é um array `{id, name, state, ...}`, o de `state: "active"` é a sprint ativa.
+Se algum item vai ter Sprint atribuída, descubra a sprint real antes de propor qualquer nome/id — via JQL `project = DOPS AND assignee = currentUser() AND sprint in openSprints()` (ou `futureSprints()` se não houver ativa), lendo `customfield_10010` do resultado com `view: "full"`: é um array `{id, name, state, ...}`. A sprint do usuário é sempre a de nome `Gonçalves - <AAAASS>` (ex. `Gonçalves - 202649`) com `state: "active"` — o board 827 tem sprints ativas paralelas de outras pessoas no mesmo período (ex. `Henrico - 202649`), então nunca usar uma sprint cujo nome não comece com `Gonçalves - `.
 
 Nunca invente nome ou id de sprint — use o que veio do Jira.
 
