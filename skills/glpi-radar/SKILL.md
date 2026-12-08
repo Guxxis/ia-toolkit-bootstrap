@@ -53,7 +53,10 @@ ainda aberto no GLPI não é recriado — só citar no relatório.
 ## 3. Criar o card (automático, sem aprovação)
 
 - Projeto DOPS, tipo `Tarefa`, `parent` = DOPS-156.
-- Título: `[GLPI #<id>] <titulo>`.
+- Título: `[GLPI #<id>][<PROJETO> <AMBIENTE>] <titulo>` — padrão da seção
+  "Título" de `jira-ticket-creator`. PROJETO inferido do título/descrição do
+  chamado, em maiúsculas; sem projeto identificável, `[A DEFINIR]`. AMBIENTE
+  (`HML`, `PRD`, `STG`) só se o chamado explicitar.
 - Responsável: o próprio usuário (accountId do `atlassianUserInfo`).
 - Prioridade: `id` 3 (Média), sempre.
 - Story points: não preencher. Sprint: nenhuma (backlog). Sem subtasks.

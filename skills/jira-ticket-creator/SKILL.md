@@ -16,6 +16,19 @@ Skill para transformar uma solicitação que hoje só existe em conversa, GLPI, 
 
 Depois de criada, a issue é do usuário: transições de status, comentários de andamento e fechamento são feitos por ele — esta skill só cria e relata.
 
+## Título
+
+Formato fixo: `[<ESPELHO>][<PROJETO> <AMBIENTE>] <título original>`
+
+- ESPELHO: chave da issue/chamado de origem quando o card é cópia de outro espaço (`GM-776`, `GLPI #123`); sem origem externa, o bloco some.
+- PROJETO: sempre presente, nome do projeto/sistema em maiúsculas (`GROWTH MACHINE`, `JUMPHOST v2.0`, `BUSCA CLIENTE`).
+- AMBIENTE: só quando o pedido explicita o ambiente, sempre como sigla — `HML` (homologação), `PRD` (produção), `STG` (staging). Sem ambiente explícito, não inventar.
+- Título original: o pedido em si, sem repetir projeto/ambiente já presentes nos colchetes.
+
+Exemplos: `[GM-776][GROWTH MACHINE PRD] Título` · `[JUMPHOST v2.0] Título teste` · `[BUSCA CLIENTE] Desligamento de máquinas`
+
+Subtarefas não seguem o formato — só o passo concreto.
+
 ## Épicos de destino
 
 A decisão de qual Épico usar é feita durante a conversa (Etapa Brainstorm/Proposta), não é assumida de antemão:
@@ -78,7 +91,7 @@ Monte e apresente uma **tabela consolidada** com todas as issues que seriam cria
 
 | Coluna | Conteúdo |
 |---|---|
-| Issue/Título | resumo curto |
+| Issue/Título | no formato da seção "Título" |
 | Categoria/Épico | Incidente (DOPS-207) / Provisionamento (DOPS-208) / Tickets (DOPS-156) — ou épico já existente |
 | Urgência | 1 a 5 (prioridade Jira correspondente entre parênteses, ex. "4 (Alta)") |
 | Sprint | nome real da sprint (ou "Backlog, sem sprint") |
@@ -130,7 +143,7 @@ Só aqui se escreve no Jira. Ordem: Épico (se ainda não existir) → História
 createJiraIssue(
   cloudId: "idealtrends.atlassian.net",
   projectKey: "DOPS",
-  summary: "<resumo curto do pedido>",
+  summary: "[<ESPELHO>][<PROJETO> <AMBIENTE>] <título>",   // ver seção "Título"
   issueType: "Problema" | "História" | "Tarefa",   // conforme o Épico — ver tabela acima
   parent: "<DOPS-156|DOPS-207|DOPS-208>",
   description: <descrição montada acima>,

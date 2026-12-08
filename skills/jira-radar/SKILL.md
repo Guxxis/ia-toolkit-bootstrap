@@ -27,7 +27,7 @@ JQL:
 assignee = currentUser() AND project != DOPS AND statusCategory != Done
 ```
 via a ferramenta de busca JQL do MCP Atlassian ativo, com `view: "full"` e
-os campos `summary`, `issuetype`, `priority`, `reporter`, `description`,
+os campos `summary`, `project`, `issuetype`, `priority`, `reporter`, `description`,
 `issuelinks` e `customfield_10092` — tudo que a criação do espelho usa.
 
 ## Filtrar
@@ -51,9 +51,12 @@ caso é um espelho duplicado, que o usuário fecha à mão.
 
 Para cada órfão, sem perguntar nada:
 
-- Título: `[<CHAVE-ORIGINAL>] <summary original>` — ex. `[AI-641] WildCard
-  não funcionando em Produção Projeto Auditoria`. Não usar o prefixo
-  `[Espelho <CHAVE>]` (formato antigo).
+- Título: `[<CHAVE-ORIGINAL>][<PROJETO> <AMBIENTE>] <summary original>` —
+  padrão da seção "Título" de `jira-ticket-creator`. PROJETO = nome do
+  projeto Jira da original (`project.name`) em maiúsculas; AMBIENTE (`HML`,
+  `PRD`, `STG`) só se o summary original explicitar. Ex. `[AI-641][AUDITORIA
+  PRD] WildCard não funcionando`. Não usar o prefixo `[Espelho <CHAVE>]`
+  (formato antigo).
 - Responsável: o próprio usuário (`assignee` = accountId do
   `atlassianUserInfo`).
 - Sprint: nenhuma — vai para o backlog; o usuário puxa via `jira-sprint`.
