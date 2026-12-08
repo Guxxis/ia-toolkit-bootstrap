@@ -12,6 +12,7 @@ Skill para transformar uma solicitação que hoje só existe em conversa, GLPI, 
 - **Projeto sempre `DOPS`, nunca o board do produto/sistema afetado.** Mesmo quando o pedido é sobre outro sistema (IdealTrack/IT, Auditoria/AI, etc.), a issue é registrada em DOPS — o board do produto é dos times de desenvolvimento daquele produto, não do time de infra.
 - **Tipo da issue segue o Épico: `Problema` (Incidentes), `História` (Provisionamento), `Tarefa` (Tickets/Chamados).** Ver tabela de destino abaixo.
 - **Sempre vinculada a um dos três Épicos via campo `parent`.** Não existe issue solta fora de Épico neste fluxo.
+- **Título de História, Tarefa e Problema começa com `[<projeto>]`** — o projeto/sistema a que o trabalho se refere (ex. `[IdealPlus] Reduzir o consumo de CPU dos servidores WordPress`, `[Jumphost] ...`, `[Zabbix] ...`). Exceção: espelho de outra origem mantém o prefixo da origem (`[GLPI #<número>] ...`, `[<CHAVE-ORIGINAL>] ...`) e não leva `[<projeto>]`. Subtarefas não levam prefixo.
 - **Nada vai para o Jira sem aprovação explícita da proposta.** Colar contexto ou pedir para "formalizar" autoriza **montar** a proposta — não publicá-la. Silêncio não é aprovação.
 
 Depois de criada, a issue é do usuário: transições de status, comentários de andamento e fechamento são feitos por ele — esta skill só cria e relata.
@@ -54,6 +55,7 @@ Releia o que o usuário colou/descreveu ou o que motivou a ativação da skill e
 - **O que está sendo pedido** — o pedido em si, não a solução
 - **Categoria aparente** — Incidente / Provisionamento / Ticket (se não estiver óbvio, é isso que você pergunta)
 - **Quem pediu, canal de origem** (boca a boca / GLPI #número), sistema/domínio afetado, urgência
+- **Projeto do prefixo do título** — o `[<projeto>]` (ex. IdealPlus, IdealTrack, Growth Machine, Jumphost); se a origem for GLPI ou issue de outro board, o prefixo é o da origem. Se o projeto não estiver claro, pergunte junto com o resto
 
 Pergunte tudo que falta **em uma única mensagem, texto corrido** (não use múltiplas rodadas nem `AskUserQuestion` aqui — as respostas são abertas):
 
@@ -79,7 +81,7 @@ searchJiraIssuesUsingJql(
 
 Se encontrar uma issue claramente correspondente, a proposta da próxima etapa deve sugerir **linkar** em vez de criar (ver "Aplicação alternativa" no fim).
 
-Se algum item vai ter Sprint atribuída, descubra a sprint real antes de propor qualquer nome/id — via JQL `project = DOPS AND sprint in openSprints()` (ou `futureSprints()` se não houver ativa), lendo `customfield_10010` do resultado com `view: "full"`: é um array `{id, name, state, ...}`, o de `state: "active"` é a sprint ativa.
+Se algum item vai ter Sprint atribuída, descubra a sprint real antes de propor qualquer nome/id — via JQL `project = DOPS AND assignee = currentUser() AND sprint in openSprints()` (ou `futureSprints()` se não houver ativa), lendo `customfield_10010` do resultado com `view: "full"`: é um array `{id, name, state, ...}`. A sprint do usuário é sempre a de nome `Gonçalves - <AAAASS>` (ex. `Gonçalves - 202649`) com `state: "active"` — o board 827 tem sprints ativas paralelas de outras pessoas no mesmo período (ex. `Henrico - 202649`), então nunca usar uma sprint cujo nome não comece com `Gonçalves - `.
 
 Nunca invente nome ou id de sprint — use o que veio do Jira.
 
