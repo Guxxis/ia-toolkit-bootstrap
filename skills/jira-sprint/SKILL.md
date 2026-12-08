@@ -36,17 +36,20 @@ já passaram.
 
 Sem ferramenta de agile board neste MCP:
 ```
-project = DOPS AND sprint in openSprints()
+project = DOPS AND assignee = currentUser() AND sprint in openSprints()
 ```
 Leia o campo `customfield_10010` de qualquer issue retornada — é um array
-de objetos `{id, name, state, boardId, startDate, endDate}`. O de
-`state: "active"` é a sprint ativa; se precisar da próxima (futura),
+de objetos `{id, name, state, boardId, startDate, endDate}`. A sprint do
+usuário é sempre a de nome `Gonçalves - <AAAASS>` (ex. `Gonçalves - 202649`)
+com `state: "active"`. O board 827 tem sprints paralelas de outras pessoas
+no mesmo período (ex. `Henrico - 202649`): nunca usar uma sprint cujo nome
+não comece com `Gonçalves - `. Se precisar da próxima (futura),
 procure `state: "future"` no mesmo campo, ou pergunte ao usuário o
 nome/id se nenhuma issue existente ainda referencia a próxima.
 
 Se `openSprints()` voltar vazio (sprint anterior já fechada e a nova ainda
 não iniciada), usar `project = DOPS AND sprint in futureSprints()` e ler o
-`state: "future"` do mesmo campo.
+`state: "future"` do mesmo campo, com o mesmo filtro de nome `Gonçalves - `.
 
 ## Propor
 
