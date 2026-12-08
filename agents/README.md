@@ -38,6 +38,19 @@ no card via `incident-comment`; nada é escrito no vault. Servidor só em
 leitura — escrita é sempre do usuário. Uso recomendado como persona da
 sessão principal: `claude --agent analista-de-incidentes`.
 
+## Agent ativo: executor-de-tasks
+
+Persona de execução das tasks do DOPS atribuídas ao usuário — ver
+`executor-de-tasks.md`. Fases: início (`task-start`, card → Em Progresso
+ao começar a investigar), execução (comando pronto → usuário aplica →
+validação em leitura, checkpoints), espera (`task-hold`, Pendente com Data
+limite de acompanhamento) e encerramento (`task-close`, comentário final no
+card e no espelho, card → Validação, nunca Concluído). Todo comentário via
+`task-comment`, com rascunho aprovado. Commit/push só após aprovação da
+diff, em branch separada. Sem documento por padrão; incidente não mapeado
+sai para `jira-ticket-creator` + `analista-de-incidentes`. Uso:
+`claude --agent executor-de-tasks`.
+
 ## Outro candidato observado (ainda não promovido)
 
 **Agent de hardening/validação de infra** — encapsularia o loop *investigar → reportar → aguardar autorização → aplicar* já registrado em `rules/execution-caution.md` como um procedimento repetível para ciclos de validação recorrente em servidor (ex.: varredura diária de hardening pós-incidente num conjunto fixo de hosts). Vale a pena promover a agent quando esse tipo de ciclo diário voltar a se repetir por vários dias seguidos no mesmo escopo — até lá, a regra solta em `rules/` já cobre o comportamento.
