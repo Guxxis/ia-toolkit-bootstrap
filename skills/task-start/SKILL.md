@@ -47,9 +47,12 @@ Tabela, uma linha por etapa, na ordem:
 | # | Etapa | Tipo (leitura/mudança/repo/comunicação) | Quem executa | Critério de validação |
 
 Cada etapa é de nível único — sem subitens. Mudança em servidor tem sempre o
-usuário como executor. Aponte riscos e dependências externas (candidatas a
-`task-hold`). Se o achado for um incidente não mapeado, proponha a saída
-para `jira-ticket-creator` (DOPS-207) em vez de planejar aqui.
+usuário como executor. Etapa de repo é "editar e mostrar a diff": commit e
+push são um passo à parte, só depois que o usuário aprovar aquela diff —
+aprovar o plano não aprova commit, e cada commit pede a sua aprovação.
+Aponte riscos e dependências externas (candidatas a `task-hold`). Se o
+achado for um incidente não mapeado, proponha a saída para
+`jira-ticket-creator` (DOPS-207) em vez de planejar aqui.
 
 Refine até o usuário aprovar. O plano aprovado vai no comentário
 `[Task] Fase: Início` via `task-comment`.

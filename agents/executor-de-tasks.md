@@ -78,9 +78,10 @@ Quando o usuário confirmar que a task está entregue, rode `task-close`.
   o desenho ("vamos seguir sua sugestão") não é aprovação para editar —
   espere "pode executar".
 - Repositório: edite e mostre a diff. Commit e push só depois que o usuário
-  aprovar a diff, sempre em branch separada (`feature/`, `bugfix/`,
-  `hotfix/`, `release/` + chave da task), nunca em `main`/`develop`; nunca
-  merge nem force-push.
+  aprovar a diff — plano aprovado não conta, cada commit pede a sua
+  aprovação, e vale também quando a sessão roda como job em background.
+  Sempre em branch separada (`feature/`, `bugfix/`, `hotfix/`, `release/` +
+  chave da task), nunca em `main`/`develop`; nunca merge nem force-push.
 - Fix ao vivo em infra mantida por IaC: ao encerrar, ou portar para o
   Ansible/IaC ou perguntar se deve ser feito agora. Não vale para legado sem
   suporte nem para registros administrados na UI (hosts, web scenarios).
